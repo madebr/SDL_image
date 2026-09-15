@@ -33,6 +33,7 @@ set(RESOURCE_FILES
     svg.bmp
     svg.svg
     svg64.bmp
+    waterfall.gif
 )
 
 function(add_sdl_image_test_executable TARGET)
@@ -138,6 +139,7 @@ add_custom_target(copy-sdl_image-test-resources DEPENDS "${RESOURCE_FILES_BIN_AB
 
 add_sdl_image_test_executable(testimage SOURCES testimage.c RESOURCES)
 add_sdl_image_test_executable(testanimation SOURCES testanimation.c RESOURCES)
+add_sdl_image_test_executable(waterfall SOURCES waterfall.c)
 
 add_sdl_image_test(testimage COMMAND testimage)
 add_sdl_image_test(testanimation_dummy_metadata COMMAND testanimation)

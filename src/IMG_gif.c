@@ -724,29 +724,39 @@ static bool IMG_AnimationDecoderGetGIFHeader(IMG_AnimationDecoder *decoder, char
         }
 
         if (!ctx->canvas) {
-            ctx->canvas = SDL_CreateSurface(ctx->width, ctx->height, SDL_PIXELFORMAT_RGBA32);
+            ctx->canvas = SDL_CreateSurface(ctx->width, ctx->height, SDL_PIXELFORMAT_INDEX8);
             if (!ctx->canvas) {
                 return SDL_SetError("Failed to create canvas surface");
             }
-
-            if (!SDL_FillSurfaceRect(ctx->canvas, NULL, 0)) {
-                SDL_DestroySurface(ctx->canvas);
-                ctx->canvas = NULL;
-                return SDL_SetError("Failed to fill canvas surface with transparent color");
+            if (!SDL_CreateSurfacePalette(ctx->canvas)) {
+                return SDL_SetError("Failed to create canvas surface palette");
             }
+            SDL_zero(SDL_GetSurfacePalette(ctx->canvas)->colors[0]);
+
+            SDL_memset(ctx->canvas->pixels, 0, ctx->canvas->pitch * ctx->canvas->h);
+            // if (!SDL_FillSurfaceRect(ctx->canvas, NULL, 0)) {
+            //     SDL_DestroySurface(ctx->canvas);
+            //     ctx->canvas = NULL;
+            //     return SDL_SetError("Failed to fill canvas surface with transparent color");
+            // }
         }
 
         if (!ctx->prev_canvas) {
-            ctx->prev_canvas = SDL_CreateSurface(ctx->width, ctx->height, SDL_PIXELFORMAT_RGBA32);
+            ctx->prev_canvas = SDL_CreateSurface(ctx->width, ctx->height, SDL_PIXELFORMAT_INDEX8);
             if (!ctx->prev_canvas) {
                 return SDL_SetError("Failed to create previous canvas surface");
             }
-
-            if (!SDL_FillSurfaceRect(ctx->prev_canvas, NULL, 0)) {
-                SDL_DestroySurface(ctx->prev_canvas);
-                ctx->prev_canvas = NULL;
-                return SDL_SetError("Failed to fill previous canvas surface with transparent color");
+            if (!SDL_CreateSurfacePalette(ctx->prev_canvas)) {
+                return SDL_SetError("Failed to create previous canvas surface palette");
             }
+            SDL_zero(SDL_GetSurfacePalette(ctx->prev_canvas)->colors[0]);
+
+            SDL_memset(ctx->prev_canvas->pixels, 0, ctx->prev_canvas->pitch * ctx->prev_canvas->h);
+            // if (!SDL_FillSurfaceRect(ctx->prev_canvas, NULL, 0)) {
+            //     SDL_DestroySurface(ctx->prev_canvas);
+            //     ctx->prev_canvas = NULL;
+            //     return SDL_SetError("Failed to fill previous canvas surface with transparent color");
+            // }
         }
 
         ctx->got_header = true;
@@ -914,6 +924,11 @@ static bool IMG_AnimationDecoderGetNextFrame_Internal(IMG_AnimationDecoder *deco
 
           return false;
       }
+
+        SDL_Palette *palette_image = SDL_GetSurfacePalette(image);
+        SDL_Palette *palette_canvas = SDL_GetSurfacePalette(ctx->canvas);
+        SDL_SetPaletteColors(palette_canvas, palette_image->colors, 0, palette_image->ncolors);
+        palette_canvas->ncolors = palette_image->ncolors;
 
         /* Composite the frame onto the canvas */
         SDL_Rect dest = { left, top, width, height };
